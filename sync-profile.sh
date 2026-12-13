@@ -1,6 +1,6 @@
 #!/bin/zsh
-# Before "Claude 2" starts: bring into its profile, from the main window, what the app keeps
-# separately in each profile folder. Run only while the second window is closed.
+# Before an extra window ("Claude 2", "Claude 3") starts: bring into its profile, from the main
+# window, what the app keeps separately in each profile folder. Run only while that window is closed.
 #
 # - the session list is a link to the main window's folder (sessions are stored per account,
 #   so each window sees the sessions of the account it is signed in to);
@@ -9,7 +9,8 @@
 #   file would turn into a copy after the first write;
 # - the extension folders are links.
 #
-# Prints "same-account" if both windows were last signed in to the same account.
+# Prints "same-account main" or "same-account Claude 2" if this window and another one were last
+# signed in to the same account.
 set -euo pipefail
 SUPPORT="$HOME/Library/Application Support"
 MAIN="$SUPPORT/Claude"
@@ -22,7 +23,7 @@ link_dir() {
   [ -e "$MAIN/$name" ] || return 0
   if [ -L "$SECOND/$name" ]; then return 0; fi
   if [ -e "$SECOND/$name" ]; then
-    echo "keeping the second window's own folder: $name" >&2
+    echo "keeping this window's own folder: $name" >&2
     return 0
   fi
   ln -s "$MAIN/$name" "$SECOND/$name"
@@ -41,7 +42,7 @@ copy_file "extensions-installations.json"
 copy_file "extensions-blocklist.json"
 
 /usr/bin/python3 -I - "$MAIN" "$SECOND" <<'EOF'
-import json, os, sys
+import json, os, re, sys
 main, second = sys.argv[1], sys.argv[2]
 
 def load(path):
@@ -61,8 +62,18 @@ if dst.get("mcpServers") != src.get("mcpServers", {}):
         json.dump(dst, f, ensure_ascii=False, indent=2)
     os.replace(tmp, dst_path)
 
-a = load(os.path.join(main, "config.json")).get("lastKnownAccountUuid")
-b = load(os.path.join(second, "config.json")).get("lastKnownAccountUuid")
-if a and a == b:
-    print("same-account")
+def account(path):
+    return load(os.path.join(path, "config.json")).get("lastKnownAccountUuid")
+
+# the other windows: the main one and the profile folders Claude-2, Claude-3…
+support, me = os.path.dirname(second), os.path.basename(second)
+others = [("main", main)] + [
+    (name.replace("-", " "), os.path.join(support, name))
+    for name in sorted(os.listdir(support))
+    if re.fullmatch(r"Claude-\d+", name) and name != me]
+mine = account(second)
+for name, path in others:
+    if mine and account(path) == mine:
+        print("same-account " + name)
+        break
 EOF

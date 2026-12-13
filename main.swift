@@ -1,8 +1,8 @@
 // Claude Router — receives claude:// links and hands each one to the right Claude window.
 //
-// Why: two Claude windows (the main one and "Claude 2" with its own profile folder) are
-// one app to macOS, so the system gives a claude:// link to just one of them, and the
-// reply of a Google or SSO sign-in lands in the wrong window. While the router is the
+// Why: the Claude windows (the main one and "Claude 2", "Claude 3" with their own profile
+// folders) are one app to macOS, so the system gives a claude:// link to just one of them,
+// and the reply of a Google or SSO sign-in lands in the wrong window. While the router is the
 // claude:// handler, Claude signs in through Apple's sign-in sheet (the reply goes
 // straight to its window), and the router hands other links to the window the person picks.
 //
